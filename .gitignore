@@ -1,0 +1,19 @@
+# Build artifacts
+reinhard_tm
+*.o
+*.out
+
+# Downloaded datasets & rendered videos/frames
+data/*
+!data/download_data.sh
+*.mov
+*.mp4
+*.mkv
+*.exr
+*.tif
+*.tiff
+
+# OS / editor noise
+.DS_Store
+__pycache__/
+*.pyc
