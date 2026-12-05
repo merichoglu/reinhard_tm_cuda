@@ -21,6 +21,14 @@ Place these two single-header libraries into `third_party/`:
 - `tinyexr.h` (https://github.com/syoyo/tinyexr)
 - `stb_image_write.h` (https://github.com/nothings/stb)
 
+## Dataset (Run on GPU Server)
+
+```bash
+./data/download_data.sh pq_mov                        # Full HdM-HDR-2023 PQ ProRes .mov (12.8 GB)
+./data/download_data.sh pq_frames 185254 120          # 120-frame slice of HdM-HDR-2023 PQ TIFFs
+./data/download_data.sh exr beerfest_lightshow_01 94  # Linear EXR sequence (great for flicker tests)
+```
+
 ## TODO Order
 
 - [x] 1. Drop `tinyexr.h` and `stb_image_write.h` into `third_party/`.
