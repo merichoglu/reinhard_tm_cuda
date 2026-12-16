@@ -10,6 +10,7 @@ public:
 
 private:
     bool has_prev_ = false;
+    size_t prev_n_ = 0;
     float prev_log_avg_ = 0.0f;
     float prev_l_white_ = 1.0f;
     std::vector<float> prev_lum_;

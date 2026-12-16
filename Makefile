@@ -1,11 +1,11 @@
-CXX      := g++
-NVCC     := nvcc
-CXXFLAGS := -O3 -std=c++17 -Wall -Wextra -Ithird_party
-NVCCFLAGS:= -O3 -std=c++17 -Ithird_party
-LDFLAGS  := -lz
+CXX := g++
+NVCC := nvcc
+CXXFLAGS := -O3 -std=c++17 -Wall -Wextra -isystem third_party
+NVCCFLAGS := -O3 -std=c++17 -isystem third_party
+LDFLAGS := -lz
 
 COMMON_SRC := main.cpp io.cpp reinhard_cpu.cpp
-TARGET     := reinhard_tm
+TARGET := reinhard_tm
 
 .PHONY: all cuda cpu viewer clean
 
