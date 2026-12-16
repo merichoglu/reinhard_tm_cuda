@@ -1,24 +1,14 @@
-CXX := g++
-NVCC := nvcc
-CXXFLAGS := -O3 -std=c++17 -Wall -Wextra -isystem third_party
-NVCCFLAGS := -O3 -std=c++17 -isystem third_party
-LDFLAGS := -lz
+SRC := main.cpp io.cpp cpu.cpp
 
-COMMON_SRC := main.cpp io.cpp reinhard_cpu.cpp
-TARGET := reinhard_tm
-
-.PHONY: all cuda cpu viewer clean
+.PHONY: all cuda cpu clean
 
 all: cuda
 
-cuda: $(COMMON_SRC) reinhard_cuda.cu
-	$(NVCC) $(NVCCFLAGS) $(COMMON_SRC) reinhard_cuda.cu -o $(TARGET) $(LDFLAGS)
+cuda: $(SRC) cuda.cu reinhard.h
+	nvcc -O3 -std=c++17 -isystem third_party $(SRC) cuda.cu -o reinhard_tm -lz
 
-cpu: $(COMMON_SRC)
-	$(CXX) $(CXXFLAGS) -DNO_CUDA $(COMMON_SRC) -o $(TARGET) $(LDFLAGS)
-
-viewer: $(COMMON_SRC) reinhard_cuda.cu
-	$(NVCC) $(NVCCFLAGS) -DUSE_VIEWER $(COMMON_SRC) reinhard_cuda.cu -o $(TARGET) $(LDFLAGS) -lglfw -lGL
+cpu: $(SRC) reinhard.h
+	g++ -O3 -std=c++17 -Wall -Wextra -isystem third_party -DNO_CUDA $(SRC) -o reinhard_tm -lz
 
 clean:
-	rm -f $(TARGET)
+	rm -f reinhard_tm
