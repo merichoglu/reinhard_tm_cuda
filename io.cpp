@@ -141,53 +141,54 @@ bool probe_video(const std::string& path, VideoInfo& info) {
     std::string cmd =
         "ffprobe -v error -select_streams v:0 "
         "-show_entries stream=width,height,r_frame_rate,color_transfer,color_primaries "
-        "-of default=noprint_wrappers=1:nokey=1 " + shell_quote(path);
+        "-of default=noprint_wrappers=1 " + shell_quote(path);
 
     FILE* p = popen(cmd.c_str(), "r");
     if (!p) {
         return false;
     }
 
-    std::vector<std::string> lines;
     char buf[256];
     while (std::fgets(buf, sizeof(buf), p)) {
         std::string line(buf);
         while (!line.empty() && (line.back() == '\n' || line.back() == '\r')) {
             line.pop_back();
         }
-        lines.push_back(line);
+        size_t eq = line.find('=');
+        if (eq == std::string::npos) {
+            continue;
+        }
+        std::string k = line.substr(0, eq);
+        std::string v = line.substr(eq + 1);
+
+        if (k == "width") {
+            info.w = std::atoi(v.c_str());
+        } else if (k == "height") {
+            info.h = std::atoi(v.c_str());
+        } else if (k == "r_frame_rate") {
+            size_t slash = v.find('/');
+            if (slash != std::string::npos) {
+                double num = std::atof(v.substr(0, slash).c_str());
+                double den = std::atof(v.substr(slash + 1).c_str());
+                if (den > 0.0) {
+                    info.fps = static_cast<float>(num / den);
+                }
+            } else {
+                float f = static_cast<float>(std::atof(v.c_str()));
+                if (f > 0.0f) {
+                    info.fps = f;
+                }
+            }
+        } else if (k == "color_transfer") {
+            info.is_pq = (v == "smpte2084");
+            info.is_hlg = (v == "arib-std-b67");
+        } else if (k == "color_primaries") {
+            info.is_bt2020 = (v == "bt2020");
+        }
     }
+
     int status = pclose(p);
-    if (status != 0 || lines.size() < 3) {
-        return false;
-    }
-
-    info.w = std::atoi(lines[0].c_str());
-    info.h = std::atoi(lines[1].c_str());
-
-    size_t slash = lines[2].find('/');
-    if (slash != std::string::npos) {
-        double num = std::atof(lines[2].substr(0, slash).c_str());
-        double den = std::atof(lines[2].substr(slash + 1).c_str());
-        if (den > 0.0) {
-            info.fps = static_cast<float>(num / den);
-        }
-    } else {
-        float f = static_cast<float>(std::atof(lines[2].c_str()));
-        if (f > 0.0f) {
-            info.fps = f;
-        }
-    }
-
-    if (lines.size() >= 4) {
-        info.is_pq = (lines[3] == "smpte2084");
-        info.is_hlg = (lines[3] == "arib-std-b67");
-    }
-    if (lines.size() >= 5) {
-        info.is_bt2020 = (lines[4] == "bt2020");
-    }
-
-    return info.w > 0 && info.h > 0;
+    return status == 0 && info.w > 0 && info.h > 0;
 }
 
 bool VideoReader::open(const std::string& path) {
