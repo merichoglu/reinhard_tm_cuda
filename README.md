@@ -18,14 +18,18 @@ make viewer
 ## Dataset (Run on GPU Server)
 
 ```bash
-./data/download_data.sh pq_mov                        # Full HdM-HDR-2023 PQ ProRes .mov (12.8 GB)
-./data/download_data.sh pq_frames 185254 120          # 120-frame slice of HdM-HDR-2023 PQ TIFFs
-./data/download_data.sh exr beerfest_lightshow_01 94  # Linear EXR sequence (good for flicker tests)
+bash data/download_data.sh                         # Default set: beerfest EXR (94 frames) + HdM-HDR-2023 PQ sample .mov (60 frames)
+bash data/download_data.sh exr beerfest_lightshow_01 94
+bash data/download_data.sh pq_clip 190000 60       # Slice of HdM-HDR-2023 PQ TIFFs packed into a 10-bit PQ .mov
+bash data/download_data.sh pq_mov                  # Full HdM-HDR-2023 PQ ProRes .mov (12.8 GB, resumable)
 ```
 
 ## Usage
 
 ```bash
+# Run full download -> test -> delete experiment loop (stays under ~1.6 GB peak disk)
+bash run_experiments.sh
+
 # Verify CUDA matches CPU output
 ./reinhard_tm -i synthetic --frames 10 --mode 3 --verify
 
