@@ -3,6 +3,10 @@ set -euo pipefail
 
 make cuda
 
+DATA_DIR="${DATA_DIR:-/tmp/reinhard_tm_data}"
+export DATA_DIR
+export MPLCONFIGDIR="${MPLCONFIGDIR:-/tmp/mpl}"
+
 run_clip() {
     local name="$1" input="$2"
     shift 2
@@ -28,14 +32,22 @@ run_clip() {
     fi
 }
 
-bash data/download_data.sh exr beerfest_lightshow_01 94
-run_clip beerfest_lightshow_01 data/beerfest_lightshow_01 --key 0.09
-rm -rf data/beerfest_lightshow_01
+bash data/download_data.sh graded_clip beerfest_lightshow 101973 240 beerfest_lightshow_01
+run_clip beerfest_lightshow_01 "$DATA_DIR/beerfest_lightshow_01.mov" --key 0.09
+rm -f "$DATA_DIR/beerfest_lightshow_01.mov"
 
-bash data/download_data.sh exr fireplace_01 120
-run_clip fireplace_01 data/fireplace_01
-rm -rf data/fireplace_01
+bash data/download_data.sh graded_clip fireplace 92047 240 fireplace_01
+run_clip fireplace_01 "$DATA_DIR/fireplace_01.mov"
+rm -f "$DATA_DIR/fireplace_01.mov"
 
-bash data/download_data.sh pq_clip 190000 120 hdm_hdr_2023_pq_190000
-run_clip hdm_hdr_2023_pq_190000 data/hdm_hdr_2023_pq_190000.mov
-rm -f data/hdm_hdr_2023_pq_190000.mov
+bash data/download_data.sh graded_clip smith_welding 248520 240 smith_welding
+run_clip smith_welding "$DATA_DIR/smith_welding.mov" --key 0.09
+rm -f "$DATA_DIR/smith_welding.mov"
+
+bash data/download_data.sh graded_clip carousel_fireworks 94903 240 carousel_fireworks_06
+run_clip carousel_fireworks_06 "$DATA_DIR/carousel_fireworks_06.mov" --key 0.09
+rm -f "$DATA_DIR/carousel_fireworks_06.mov"
+
+bash data/download_data.sh pq_clip 190000 240 hdm_hdr_2023_pq_190000
+run_clip hdm_hdr_2023_pq_190000 "$DATA_DIR/hdm_hdr_2023_pq_190000.mov"
+rm -f "$DATA_DIR/hdm_hdr_2023_pq_190000.mov"

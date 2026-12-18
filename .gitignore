@@ -7,7 +7,6 @@ reinhard_tm
 data/*
 !data/download_data.sh
 *.mov
-*.mp4
 *.mkv
 *.exr
 *.tif
