@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-DIR="$(cd "$(dirname "$0")" && pwd)"
+DIR="${DATA_DIR:-$(cd "$(dirname "$0")" && pwd)}"
 FTP="ftp://hdr-2014.hdm-stuttgart.de"
 AUTH="HdM-HDR-2014:***REMOVED***"
 CURL=(curl -fsSL --disable-epsv --connect-timeout 15 --speed-time 15 --speed-limit 1024 --user "$AUTH")
@@ -41,28 +41,45 @@ download_exr() {
     printf "\n"
 }
 
-download_pq() {
-    local start="${1:-190000}" count="${2:-60}" name="${3:-hdm_hdr_2023_pq_sample}"
-    local tmp="$DIR/tmp_pq_$start" out="$DIR/$name.mov"
+download_pq_seq() {
+    local remote_dir="$1" prefix="$2" start="$3" count="$4" name="$5"
+    local tmp="$DIR/tmp_pq_${name}_${start}" out="$DIR/$name.mov"
     mkdir -p "$tmp"
+    local jobs=0
     for ((i = 0; i < count; i++)); do
-        local idx=$((start + i))
-        local f="HdM_HDR_2023_VideoDisco_BT.2100_PQ_BT.2020_TIFF_RGB_16_bit_${idx}.tif"
-        printf "\r[%d/%d] %s" "$((i + 1))" "$count" "$f"
-        fetch "$FTP/HdM_HDR_2023_Color-Graded-for-HDR_PQ/$f" "$tmp/$f" 12441782
+        local idx
+        idx=$(printf '%06d' "$((start + i))")
+        local f="${prefix}_${idx}.tif"
+        fetch "$FTP/$remote_dir/$f" "$tmp/$f" 12441782 &
+        jobs=$((jobs + 1))
+        if [[ "$jobs" -ge 4 ]]; then
+            wait -n
+            jobs=$((jobs - 1))
+        fi
     done
-    printf "\n"
+    wait
     ffmpeg -y -v error -framerate 24 -start_number "$start" \
-        -i "$tmp/HdM_HDR_2023_VideoDisco_BT.2100_PQ_BT.2020_TIFF_RGB_16_bit_%06d.tif" \
+        -i "$tmp/${prefix}_%06d.tif" \
         -frames:v "$count" -vf setparams=color_primaries=bt2020:color_trc=smpte2084:colorspace=bt2020nc \
         -c:v prores_ks -profile:v 3 -pix_fmt yuv422p10le \
         -color_primaries bt2020 -color_trc smpte2084 -colorspace bt2020nc -movflags +write_colr "$out"
     rm -rf "$tmp"
 }
 
+download_pq() {
+    local start="${1:-190000}" count="${2:-60}" name="${3:-hdm_hdr_2023_pq_sample}"
+    download_pq_seq "HdM_HDR_2023_Color-Graded-for-HDR_PQ" "HdM_HDR_2023_VideoDisco_BT.2100_PQ_BT.2020_TIFF_RGB_16_bit" "$start" "$count" "$name"
+}
+
+download_graded() {
+    local clip="$1" start="$2" count="${3:-240}" name="${4:-$1}"
+    download_pq_seq "HdM-HDR-2014_Color-Graded-for-HDR/$clip" "$clip" "$start" "$count" "$name"
+}
+
 case "${1:-all}" in
-    all)     download_exr beerfest_lightshow_01 94; download_pq 190000 60 ;;
-    exr)     download_exr "${2:-beerfest_lightshow_01}" "${3:-0}" ;;
-    pq_clip) download_pq "${2:-190000}" "${3:-60}" "${4:-hdm_hdr_2023_pq_sample}" ;;
-    *)       echo "Usage: bash data/download_data.sh [all | exr <clip> [count] | pq_clip [start] [count] [name]]"; exit 1 ;;
+    all)         download_exr beerfest_lightshow_01 94; download_pq 190000 60 ;;
+    exr)         download_exr "${2:-beerfest_lightshow_01}" "${3:-0}" ;;
+    pq_clip)     download_pq "${2:-190000}" "${3:-60}" "${4:-hdm_hdr_2023_pq_sample}" ;;
+    graded_clip) download_graded "$2" "$3" "${4:-240}" "${5:-$2}" ;;
+    *)           echo "Usage: bash data/download_data.sh [all | exr <clip> [count] | pq_clip [start] [count] [name] | graded_clip <clip> <start> [count] [name]]"; exit 1 ;;
 esac

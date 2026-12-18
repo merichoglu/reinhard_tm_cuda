@@ -1,0 +1,8 @@
+Bench (mode 3, 15 frames, max_diff=1)
+  CPU: 1267.32 ms (0.79 FPS), gauss=976.79 ms
+  GPU: 18.04 ms (55.42 FPS), gauss=9.48 ms
+  Speedup: 70.24x total, 103.02x gauss
+Done (CUDA, mode 0, 240 frames): 7.40 ms (135.15 FPS), gauss=0.00 ms, flicker=7.779
+Done (CUDA, mode 1, 240 frames): 7.44 ms (134.48 FPS), gauss=0.00 ms, flicker=8.765
+Done (CUDA, mode 2, 240 frames): 19.51 ms (51.26 FPS), gauss=10.19 ms, flicker=8.405
+Done (CUDA, mode 3, 240 frames): 18.78 ms (53.24 FPS), gauss=9.74 ms, flicker=9.665
