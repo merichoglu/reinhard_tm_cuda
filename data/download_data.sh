@@ -53,9 +53,10 @@ download_pq_seq() {
         local f="${prefix}_${idx}.tif"
         fetch "$FTP/$remote_dir/$f" "$tmp/$f" 12441782 &
         jobs=$((jobs + 1))
+        # Wait for the whole batch of 4: `wait -n` needs bash 4.3, and macOS ships bash 3.2.
         if [[ "$jobs" -ge 4 ]]; then
-            wait -n
-            jobs=$((jobs - 1))
+            wait
+            jobs=0
         fi
     done
     wait

@@ -149,10 +149,13 @@ bool VideoWriter::open(const std::string& path, int width, int height, float fps
     close();
     w = width;
     h = height;
+    /* .mkv is lossless RGB (FFV1) so quality metrics see the tone mapper's exact output. */
+    bool lossless = path.size() >= 4 && path.compare(path.size() - 4, 4, ".mkv") == 0;
     std::ostringstream ss;
     ss << "ffmpeg -y -v error -f rawvideo -pix_fmt rgb24 -s "
-       << w << "x" << h << " -r " << fps
-       << " -i - -c:v libx264 -pix_fmt yuv420p -crf 18 '" << path << "'";
+       << w << "x" << h << " -r " << fps << " -i - ";
+    if (lossless) ss << "-c:v ffv1 -level 3 -pix_fmt bgr0 '" << path << "'";
+    else ss << "-c:v libx264 -pix_fmt yuv420p -crf 18 '" << path << "'";
     pipe = popen(ss.str().c_str(), "w");
     return pipe != nullptr;
 }

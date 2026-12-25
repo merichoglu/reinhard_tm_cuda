@@ -1,6 +1,6 @@
 # Reinhard Tone Mapping in CUDA
 
-Real-time Reinhard et al. (2002) tone mapping for 1080p HDR video on CPU and CUDA, with temporal stabilization against flicker. CENG 587 High Dynamic Range Imaging project. The slides are in [slides/rh_global_tm.key](slides/rh_global_tm.key).
+Real-time Reinhard et al. (2002) tone mapping for 1080p HDR video on CPU and CUDA, with temporal stabilization against flicker. CENG 587 High Dynamic Range Imaging project. The slides are in [slides/rh_global_tm.key](slides/rh_global_tm.key). The blog post with the full write-up is at <https://merichoglu.github.io/ceng587-project-blog/>.
 
 The program implements four modes, selected with `-m`.
 
@@ -58,12 +58,28 @@ The program reads EXR frame folders or video files through `ffmpeg`/`ffprobe`, a
 - `--bench` runs CPU and CUDA on the same frames and reports times, speedup and the largest output difference.
 - `--csv` writes per-frame raw and smoothed log-average luminance, frame time and mean pixel delta.
 - `--key` sets the key value a (default 0.18).
+- An `-o` path ending in `.mkv` is written losslessly (FFV1, RGB). Any other extension is written as H.264 (CRF 18, 4:2:0). The quality metric below needs the lossless output, because H.264 artifacts would count as distortion.
 
 `run_experiments.sh` reproduces everything in `results/`. For each clip, it downloads a 240-frame segment, runs the benchmark, all four modes and both split-screen videos, plots the curves, and deletes the clip again. Peak disk use stays low this way, because the lab machine had a 5 GB quota.
 
 ```bash
 bash run_experiments.sh
 ```
+
+### Perceptual evaluation with ColorVideoVDP
+
+`run_vdp.sh` scores one clip with ColorVideoVDP (Mantiuk et al., SIGGRAPH 2024), a visual difference predictor for video that models temporal vision and therefore flicker. It tone-maps the clip in all four modes with the CPU build, writing lossless `.mkv` files, and then runs `eval_vdp.py` twice.
+
+- **Fidelity to the HDR source** compares each mode's 8-bit output on an SDR display model (`standard_fhd`, 200 cd/m², 24-inch 1080p at 0.6 m, 250 lux) with the source HDR video in absolute luminance on an HDR display model (`standard_hdr_linear`, 1500 cd/m²). The source is decoded exactly as `io.cpp` decodes it. Results go to `results/vdp_hdr.csv`.
+- **Visibility of the smoothing** compares Mode 0 with Mode 1 and Mode 2 with Mode 3, both on the SDR display model. A lower JOD means the temporal smoothing makes a more visible difference. Results go to `results/vdp_change.csv`.
+
+```bash
+python3 -m pip install torch cvvdp            # ColorVideoVDP 0.5.8 and PyTorch were used
+make cpu
+PYTHON=python3 bash run_vdp.sh smith_welding data/smith_welding.mov 0.09
+```
+
+The CPU and CUDA builds produce the same output to within 1 of 255 levels (the Mode 3 `--bench` runs in `results/*/summary.txt` report `max_diff=1`), so the CPU build is used here and the metric runs on any machine.
 
 ## Data
 
@@ -99,6 +115,18 @@ The second table gives the time per frame in Mode 3, single-thread CPU against C
 | smith_welding | 1267.3 | 18.0 | 70.2x |
 
 Mode 1 lowers exposure jitter by 41 to 90 percent compared with Mode 0. Jitter is the mean of |ℓ_t − ℓ_{t−1}| over frames where the raw ℓ changes by at most 1.0. The reductions are 89.7% (smith_welding), 87.0% (carousel_fireworks_06), 64.2% (fireplace_01), 49.1% (hdm_hdr_2023_pq_190000) and 41.3% (beerfest_lightshow_01). Each `results/<clip>/` folder holds the per-frame CSVs, `summary.txt`, the plots and the split-screen videos.
+
+The last table gives the ColorVideoVDP scores in JOD (10 means no visible difference, and 1 JOD less means 75% of viewers would notice). The first four columns compare each mode with the HDR source, where higher is better. The last two compare the per-frame and temporal versions of each operator, where lower means the smoothing makes a more visible change.
+
+| Clip | Mode 0 | Mode 1 | Mode 2 | Mode 3 | Mode 0 vs 1 | Mode 2 vs 3 |
+| --- | --- | --- | --- | --- | --- | --- |
+| beerfest_lightshow_01 | -10.73 | -10.40 | -12.10 | -10.97 | 5.19 | 4.68 |
+| carousel_fireworks_06 | 4.68 | 4.68 | 4.75 | 4.80 | 9.87 | 9.75 |
+| fireplace_01 | 4.15 | 4.18 | 4.34 | 4.44 | 9.33 | 8.95 |
+| hdm_hdr_2023_pq_190000 | 1.20 | 1.43 | 1.24 | 1.47 | 8.73 | 8.62 |
+| smith_welding | 3.86 | 3.99 | 3.87 | 4.06 | 7.14 | 6.58 |
+
+The temporal mode is never further from the HDR source than its per-frame version. The smoothing makes a clearly visible change on the clips with strong flashes (beerfest, welding) and almost none on the clips with mild flicker (carousel, fireplace). The raw scores are in `results/vdp_hdr.csv` and `results/vdp_change.csv`.
 
 ## Reference
 
