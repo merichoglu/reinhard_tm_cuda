@@ -4,8 +4,7 @@ reinhard_tm
 *.out
 
 # Downloaded datasets & rendered videos/frames
-data/*
-!data/download_data.sh
+data/
 *.mov
 *.mkv
 *.exr

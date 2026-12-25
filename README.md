@@ -23,7 +23,7 @@ Mode 1 replaces the per-frame exposure with a smoothed one.
 - The white point is smoothed with the same β on linear values.
 - If |ℓ_t − ℓ̃_{t−1}| > 1.0 (the frame is more than e ≈ 2.7× brighter or darker than the smoothed exposure), both values restart from the current frame. This handles scene cuts with no delay, but strong strobes can also trigger it.
 
-τ = 0.5 s and the 1.0 threshold are fixed defaults in `reinhard.h`. They were not tuned.
+τ = 0.5 s and the 1.0 threshold are fixed defaults in `src/reinhard.h`. They were not tuned.
 
 ### Local operator (modes 2 and 3)
 
@@ -60,30 +60,30 @@ The program reads EXR frame folders or video files through `ffmpeg`/`ffprobe`, a
 - `--key` sets the key value a (default 0.18).
 - An `-o` path ending in `.mkv` is written losslessly (FFV1, RGB). Any other extension is written as H.264 (CRF 18, 4:2:0). The quality metric below needs the lossless output, because H.264 artifacts would count as distortion.
 
-`run_experiments.sh` reproduces everything in `results/`. For each clip, it downloads a 240-frame segment, runs the benchmark, all four modes and both split-screen videos, plots the curves, and deletes the clip again. Peak disk use stays low this way, because the lab machine had a 5 GB quota.
+`scripts/run_experiments.sh` reproduces everything in `results/`. For each clip, it downloads a 240-frame segment, runs the benchmark, all four modes and both split-screen videos, plots the curves, and deletes the clip again. Peak disk use stays low this way, because the lab machine had a 5 GB quota.
 
 ```bash
-bash run_experiments.sh
+bash scripts/run_experiments.sh
 ```
 
 ### Perceptual evaluation with ColorVideoVDP
 
-`run_vdp.sh` scores one clip with ColorVideoVDP (Mantiuk et al., SIGGRAPH 2024), a visual difference predictor for video that models temporal vision and therefore flicker. It tone-maps the clip in all four modes with the CPU build, writing lossless `.mkv` files, and then runs `eval_vdp.py` twice.
+`scripts/run_vdp.sh` scores one clip with ColorVideoVDP (Mantiuk et al., SIGGRAPH 2024), a visual difference predictor for video that models temporal vision and therefore flicker. It tone-maps the clip in all four modes with the CPU build, writing lossless `.mkv` files, and then runs `scripts/eval_vdp.py` twice.
 
-- **Fidelity to the HDR source** compares each mode's 8-bit output on an SDR display model (`standard_fhd`, 200 cd/m², 24-inch 1080p at 0.6 m, 250 lux) with the source HDR video in absolute luminance on an HDR display model (`standard_hdr_linear`, 1500 cd/m²). The source is decoded exactly as `io.cpp` decodes it. Results go to `results/vdp_hdr.csv`.
+- **Fidelity to the HDR source** compares each mode's 8-bit output on an SDR display model (`standard_fhd`, 200 cd/m², 24-inch 1080p at 0.6 m, 250 lux) with the source HDR video in absolute luminance on an HDR display model (`standard_hdr_linear`, 1500 cd/m²). The source is decoded exactly as `src/io.cpp` decodes it. Results go to `results/vdp_hdr.csv`.
 - **Visibility of the smoothing** compares Mode 0 with Mode 1 and Mode 2 with Mode 3, both on the SDR display model. A lower JOD means the temporal smoothing makes a more visible difference. Results go to `results/vdp_change.csv`.
 
 ```bash
 python3 -m pip install torch cvvdp            # ColorVideoVDP 0.5.8 and PyTorch were used
 make cpu
-PYTHON=python3 bash run_vdp.sh smith_welding data/smith_welding.mov 0.09
+PYTHON=python3 bash scripts/run_vdp.sh smith_welding data/smith_welding.mov 0.09
 ```
 
 The CPU and CUDA builds produce the same output to within 1 of 255 levels (the Mode 3 `--bench` runs in `results/*/summary.txt` report `max_diff=1`), so the CPU build is used here and the metric runs on any machine.
 
 ## Data
 
-The project uses five 240-frame segments (10 s at 24 FPS, 1920x1080) of graded HDR video in BT.2100 PQ from the HdM-HDR datasets of Stuttgart Media University. Four come from HdM-HDR-2014 (beerfest_lightshow, fireplace, smith_welding, carousel_fireworks) and one from HdM-HDR-2023 (VideoDisco). The dark night clips use `--key 0.09`. `data/download_data.sh` fetches them from the HdM FTP server. HdM gives access on request, so set your own credentials first.
+The project uses five 240-frame segments (10 s at 24 FPS, 1920x1080) of graded HDR video in BT.2100 PQ from the HdM-HDR datasets of Stuttgart Media University. Four come from HdM-HDR-2014 (beerfest_lightshow, fireplace, smith_welding, carousel_fireworks) and one from HdM-HDR-2023 (VideoDisco). The dark night clips use `--key 0.09`. `scripts/download_data.sh` fetches them into `data/` from the HdM FTP server. HdM gives access on request, so set your own credentials first.
 
 ```bash
 export HDM_USER=<your HdM-HDR FTP user>

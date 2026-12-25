@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-DIR="${DATA_DIR:-$(cd "$(dirname "$0")" && pwd)}"
+DIR="${DATA_DIR:-$(cd "$(dirname "$0")/.." && pwd)/data}"
 FTP="ftp://hdr-2014.hdm-stuttgart.de"
 # HdM hands out FTP access on request, so the credentials are not stored in the repo.
 AUTH="${HDM_USER:?set HDM_USER to your HdM-HDR FTP user}:${HDM_PASS:?set HDM_PASS to your HdM-HDR FTP password}"
@@ -83,5 +83,5 @@ case "${1:-all}" in
     exr)         download_exr "${2:-beerfest_lightshow_01}" "${3:-0}" ;;
     pq_clip)     download_pq "${2:-190000}" "${3:-60}" "${4:-hdm_hdr_2023_pq_sample}" ;;
     graded_clip) download_graded "$2" "$3" "${4:-240}" "${5:-$2}" ;;
-    *)           echo "Usage: bash data/download_data.sh [all | exr <clip> [count] | pq_clip [start] [count] [name] | graded_clip <clip> <start> [count] [name]]"; exit 1 ;;
+    *)           echo "Usage: bash scripts/download_data.sh [all | exr <clip> [count] | pq_clip [start] [count] [name] | graded_clip <clip> <start> [count] [name]]"; exit 1 ;;
 esac
