@@ -3,7 +3,8 @@ set -euo pipefail
 
 DIR="${DATA_DIR:-$(cd "$(dirname "$0")" && pwd)}"
 FTP="ftp://hdr-2014.hdm-stuttgart.de"
-AUTH="HdM-HDR-2014:***REMOVED***"
+# HdM hands out FTP access on request, so the credentials are not stored in the repo.
+AUTH="${HDM_USER:?set HDM_USER to your HdM-HDR FTP user}:${HDM_PASS:?set HDM_PASS to your HdM-HDR FTP password}"
 CURL=(curl -fsSL --disable-epsv --connect-timeout 15 --speed-time 15 --speed-limit 1024 --user "$AUTH")
 
 fsize() { stat -f%z "$1" 2>/dev/null || stat -c%s "$1"; }
